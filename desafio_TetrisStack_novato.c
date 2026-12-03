@@ -13,8 +13,8 @@ typedef struct {
 /* Estrutura de fila circular com tamanho fixo */
 typedef struct {
     Peca itens[CAPACIDADE_FILA];
-    int inicio;     /* indice do primeiro elemento (frente da fila) */
-    int fim;        /* indice onde o proximo elemento sera inserido */
+    int inicio;     /* indice da frente da fila (proximo a sair) */
+    int fim;        /* indice do final da fila (proxima insercao) */
     int quantidade; /* quantidade atual de pecas na fila */
 } FilaPecas;
 
@@ -44,7 +44,7 @@ int filaEstaCheia(const FilaPecas *fila) {
     return fila->quantidade == CAPACIDADE_FILA;
 }
 
-/* Insere uma nova peca no final da fila circular (enqueue) */
+/* Insere uma nova peca ao final da fila circular (enqueue) */
 int enfileirarPeca(FilaPecas *fila, Peca peca) {
     if (filaEstaCheia(fila)) {
         return 0;
