@@ -1,187 +1,239 @@
-#include <stdio.h>  //Para entrada e saída de dados
-#include <string.h> //Para manipulação de strings
-#include <stdlib.h> //Para funções de alocação de memória
-#include <time.h> //Para números aleatórios
-#include <stdbool.h> 
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <time.h>
+#include <stdbool.h>
 #include <unistd.h>
 
 /*
-    Criação da struct: definir uma struct chamada Territorio com os campos char nome[30], char cor[10] e int tropas.
+    Criacao da struct: definir uma struct chamada Territorio
+    com os campos char nome[30], char cor[10] e int tropas.
 */
-typedef struct {      //declarando a struct território
-    char nome[30];   
-    char cor[10];     
-    int tropas;     
+typedef struct {
+    char nome[30];
+    char cor[10];
+    int tropas;
 } Territorio;
 
-int JogarDados();
+int JogarDados(const char* tipoJogador);
 void PreencherTerritorio(int totalTerritorios, Territorio* territorios);
-void ExibirPlacar(int totalTerritorios, Territorio* territorios);
+void ExibirPlacar(int totalTerritorios, const Territorio* territorios);
 void FinalizarTerritorio(Territorio* territorios);
 bool Atacar(Territorio* atacante, Territorio* defensor, int rodada);
-void atualizarTerritorio(Territorio* territorio);
-Territorio* CriarTerritorios (int totalTerritorios);
+Territorio* CriarTerritorios(int totalTerritorios);
 Territorio* selecionarTerritorio(int totalTerritorios, Territorio* territorios, int id);
+static void limparBuffer(void);
 
-int main() {  //função principal
-    int totalTerritorios = 0; //contador de territórios cadastrados
-    int idAtacante = -1, idDefensor = -1; //variáveis para armazenar o id do território atacante e defensor
-    
-    srand(time(NULL));
+static void limparBuffer(void) {
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+        /* descarta caracteres restantes no buffer */
+    }
+}
 
-    printf("QUANTOS TERRITÓRIO VOCE QUER CADATRAR? \n");
-    scanf("%d", &totalTerritorios); //lendo a quantidade de territórios que o usuário quer cadastrar
+int main(void) {
+    int totalTerritorios = 0;
+    int idAtacante = -1;
+    int idDefensor = -1;
+
+    srand((unsigned int)time(NULL));
+
+    printf("=== WAR - NIVEL AVENTUREIRO ===\n");
+    printf("QUANTOS TERRITORIOS VOCE QUER CADASTRAR? ");
+    while (scanf("%d", &totalTerritorios) != 1 || totalTerritorios < 2) {
+        printf("Informe um numero inteiro valido (minimo 2 territorios): ");
+        limparBuffer();
+    }
+    limparBuffer();
 
     /*
-        Alocação dinâmica de territórios: utilizando calloc para alocar memória
-        e inicializar todos os bytes com zero
+        Alocacao dinamica de territorios: utilizando calloc para alocar memoria
+        e inicializar todos os bytes com zero.
     */
-   
     Territorio* territorios = CriarTerritorios(totalTerritorios);
-    
-    // Verifica se a alocação foi bem-sucedida
     if (territorios == NULL) {
-        printf("Erro ao alocar memória!\n");
+        printf("Erro ao alocar memoria!\n");
         return 1;
     }
 
     PreencherTerritorio(totalTerritorios, territorios);
 
-    printf("Parabéns você CONCLUIU O CADASTRO DOS TERRITÓRIOS\n");
-    printf("Aqui está a LISTAGEM COMPLETA\n");
-    printf("Código:\t\tNome:\t\tCor:\t\tTropas:\n"); //Cabeçalho da impressão 
-       
-    ExibirPlacar(totalTerritorios, territorios); //chamando a função para exibir o placar
+    printf("\nParabens! Voce CONCLUIU O CADASTRO DOS TERRITORIOS.\n");
+    printf("Aqui esta a LISTAGEM COMPLETA:\n\n");
+    printf("%-8s %-25s %-12s %s\n", "Codigo", "Nome", "Cor", "Tropas");
+    printf("--------------------------------------------------------\n");
+    ExibirPlacar(totalTerritorios, territorios);
 
-    printf("informe o Código do território atacante :\n");
-    scanf("%d", &idAtacante); //lendo o id do território atacante
+    printf("\nInforme o CODIGO do territorio atacante: ");
+    while (scanf("%d", &idAtacante) != 1) {
+        printf("Entrada invalida! Digite o codigo numerico do atacante: ");
+        limparBuffer();
+    }
+    limparBuffer();
 
     Territorio* atacante = selecionarTerritorio(totalTerritorios, territorios, idAtacante);
     if (atacante == NULL) {
-        printf("Território atacante inválido!\n");
+        printf("Territorio atacante invalido!\n");
         FinalizarTerritorio(territorios);
-        return 1; // Sai do programa com erro
+        return 1;
     }
 
-    printf("informe o numero do território defensor :\n");
-    scanf("%d", &idDefensor); //lendo o id do território defensor
+    if (atacante->tropas <= 0) {
+        printf("O territorio atacante '%s' nao possui tropas para atacar!\n", atacante->nome);
+        FinalizarTerritorio(territorios);
+        return 1;
+    }
+
+    printf("Informe o CODIGO do territorio defensor: ");
+    while (scanf("%d", &idDefensor) != 1) {
+        printf("Entrada invalida! Digite o codigo numerico do defensor: ");
+        limparBuffer();
+    }
+    limparBuffer();
 
     Territorio* defensor = selecionarTerritorio(totalTerritorios, territorios, idDefensor);
     if (defensor == NULL) {
-        printf("Território defensor inválido!\n");
+        printf("Territorio defensor invalido!\n");
         FinalizarTerritorio(territorios);
-        return 1; // Sai do programa com erro
+        return 1;
     }
-    
+
     if (idAtacante == idDefensor) {
-        printf("O território atacante e defensor não podem ser o mesmo!\n");
+        printf("O territorio atacante e defensor nao podem ser o mesmo!\n");
         FinalizarTerritorio(territorios);
-        return 1; // Sai do programa com erro
+        return 1;
+    }
+
+    if (strcmp(atacante->cor, defensor->cor) == 0) {
+        printf("Aviso: '%s' e '%s' possuem a mesma cor (%s)!\n",
+               atacante->nome, defensor->nome, atacante->cor);
     }
 
     bool fimJogo = false;
     int rodada = 1;
-    while (!fimJogo) {
+    const int limiteRodadas = 100;
+
+    while (!fimJogo && rodada <= limiteRodadas) {
         fimJogo = Atacar(atacante, defensor, rodada);
         rodada++;
     }
 
-    printf("resultado final do jogo\n");
-    printf("total final de tropas do atacante '%d'; total final de tropas do defensor '%d'\n", atacante->tropas, defensor->tropas);
+    if (!fimJogo) {
+        printf("\nLimite de %d rodadas atingido sem zerar tropas.\n", limiteRodadas);
+    }
+
+    printf("\n=== RESULTADO FINAL DO JOGO ===\n");
+    printf("Atacante (%s) - Tropas finais: %d\n", atacante->nome, atacante->tropas);
+    printf("Defensor (%s) - Tropas finais: %d\n", defensor->nome, defensor->tropas);
 
     FinalizarTerritorio(territorios);
-    return 0; 
+    return 0;
 }
 
-int JogarDados(char tipoJogador[30]) {
-    printf("esperando o : '%s', jogar os dados.......\n", tipoJogador);
-    sleep((rand() % 10) +1 );  // Dorme por até 10 segundos
-    return (rand() % 6) + 1;     
+int JogarDados(const char* tipoJogador) {
+    printf("Esperando o '%s' jogar os dados...\n", tipoJogador);
+    sleep(1);
+    return (rand() % 6) + 1;
 }
 
 bool Atacar(Territorio* atacante, Territorio* defensor, int rodada) {
-    int totalTropasAtacar = JogarDados("JOGADOR ATACANTE"); //número aleatório entre 1 e 6
-    int totalTropasDefender = JogarDados("JOGADOR DEFENSOR"); //número aleatório entre 1 e 6 
-    
-    printf("'%d°' rodada:.... JOGANDO DADOS\n", rodada);
-    printf("atacante: '%s', possui '%d' tropas, e vai atacar com '%d'\n", atacante->nome, atacante->tropas, totalTropasAtacar);
-    printf("defensor: '%s', possui '%d' tropas, e vai defender com '%d'\n", defensor->nome, defensor->tropas, totalTropasDefender);
-  
-    if (atacante->tropas < totalTropasAtacar) {
-        totalTropasAtacar = atacante->tropas;
+    int dadoAtacante = JogarDados("JOGADOR ATACANTE");
+    int dadoDefensor = JogarDados("JOGADOR DEFENSOR");
+
+    int tropasEngajadasAtq = dadoAtacante;
+    if (atacante->tropas < tropasEngajadasAtq) {
+        tropasEngajadasAtq = atacante->tropas;
     }
 
-    if (totalTropasAtacar > totalTropasDefender) {
-        atacante->tropas += totalTropasDefender;
-        defensor->tropas -= totalTropasDefender;
+    int tropasEngajadasDef = dadoDefensor;
+    if (defensor->tropas < tropasEngajadasDef) {
+        tropasEngajadasDef = defensor->tropas;
+    }
 
-        printf("atacante: '%s', GANHOU mais '%d' e agora possui '%d' tropas\n", atacante->nome, totalTropasDefender, atacante->tropas);
-        printf("defensor: '%s', PERDEU menos '%d' e agora possui '%d' tropas\n", defensor->nome, totalTropasDefender, defensor->tropas);
-    } else {
-        if (totalTropasAtacar < totalTropasDefender) {
-            defensor->tropas += totalTropasAtacar;
-            atacante->tropas -= totalTropasAtacar;
+    printf("\n--- %dª Rodada ---\n", rodada);
+    printf("Atacante '%s' (%d tropas) rolou %d | Defensor '%s' (%d tropas) rolou %d\n",
+           atacante->nome, atacante->tropas, dadoAtacante,
+           defensor->nome, defensor->tropas, dadoDefensor);
 
-            printf("defensor: '%s', GANHOU mais '%d' e agora possui '%d' tropas\n", defensor->nome, totalTropasAtacar, defensor->tropas);
-            printf("atacante: '%s', PERDEU menos '%d' e agora possui '%d' tropas\n", atacante->nome, totalTropasAtacar, atacante->tropas);
+    if (dadoAtacante > dadoDefensor) {
+        int perdaDefensor = tropasEngajadasDef;
+        if (perdaDefensor > defensor->tropas) {
+            perdaDefensor = defensor->tropas;
         }
+        defensor->tropas -= perdaDefensor;
+        atacante->tropas += perdaDefensor;
+
+        printf("Atacante '%s' venceu a rodada e conquistou %d tropa(s)! (Atacante: %d | Defensor: %d)\n",
+               atacante->nome, perdaDefensor, atacante->tropas, defensor->tropas);
+    } else if (dadoDefensor > dadoAtacante) {
+        int perdaAtacante = tropasEngajadasAtq;
+        if (perdaAtacante > atacante->tropas) {
+            perdaAtacante = atacante->tropas;
+        }
+        atacante->tropas -= perdaAtacante;
+        defensor->tropas += perdaAtacante;
+
+        printf("Defensor '%s' venceu a rodada e capturou %d tropa(s)! (Atacante: %d | Defensor: %d)\n",
+               defensor->nome, perdaAtacante, atacante->tropas, defensor->tropas);
+    } else {
+        printf("Empate na rolagem de dados (%d vs %d)! Nenhuma tropa alterada.\n",
+               dadoAtacante, dadoDefensor);
     }
-    
-    if (atacante->tropas == 0 || defensor->tropas == 0) {
-        printf("Fim de Jogo\n");
+
+    if (atacante->tropas <= 0 || defensor->tropas <= 0) {
+        printf("Fim de Jogo!\n");
         return true;
     }
 
     return false;
 }
 
-void atualizarTerritorio(Territorio* territorio) {
-    // Esta função parece não fazer nada útil, pode ser removida se não for necessária
-}
-
-void ExibirPlacar(int totalTerritorios, Territorio* territorios) {
+void ExibirPlacar(int totalTerritorios, const Territorio* territorios) {
     for (int i = 0; i < totalTerritorios; i++) {
-        printf("%d\t\t", i + 1);
-        printf("%s\t\t", territorios[i].nome);
-        printf("%s\t\t", territorios[i].cor);
-        printf("%d\n", territorios[i].tropas);
+        printf("%-8d %-25s %-12s %d\n",
+               i + 1,
+               territorios[i].nome,
+               territorios[i].cor,
+               territorios[i].tropas);
     }
 }
 
 void PreencherTerritorio(int totalTerritorios, Territorio* territorios) {
-    printf("=== CADASTRO DE TERRITÓRIOS ===\n");
-    while (getchar() != '\n'); // Limpa o buffer do teclado
+    printf("\n=== CADASTRO DE TERRITORIOS ===\n");
 
     for (int i = 0; i < totalTerritorios; i++) {
-        printf("Digite o NOME do %dº Território: ", i + 1);
+        printf("\nDigite o NOME do %dº Territorio: ", i + 1);
         scanf("%29s", territorios[i].nome);
+        limparBuffer();
 
-         while (getchar() != '\n'); // Limpa o buffer do teclado
-        printf("Digite o Cor do %dº Território: ", i + 1);
+        printf("Digite a COR do %dº Territorio: ", i + 1);
         scanf("%9s", territorios[i].cor);
-        
-         while (getchar() != '\n'); // Limpa o buffer do teclado
-        printf("Digite as tropas do %dº Território: ", i + 1);
-        scanf("%d", &territorios[i].tropas);
-        while (getchar() != '\n'); // Limpa o buffer do teclado
+        limparBuffer();
+
+        printf("Digite as TROPAS do %dº Territorio: ", i + 1);
+        while (scanf("%d", &territorios[i].tropas) != 1 || territorios[i].tropas <= 0) {
+            printf("Valor invalido! Digite um numero inteiro maior que zero para as tropas: ");
+            limparBuffer();
+        }
+        limparBuffer();
     }
 }
 
 void FinalizarTerritorio(Territorio* territorios) {
-    free(territorios); //liberando a memória alocada
+    free(territorios);
 }
 
 Territorio* selecionarTerritorio(int totalTerritorios, Territorio* territorios, int id) {
     if (id <= 0 || id > totalTerritorios) {
-        printf("ID de território inválido!\n");
+        printf("ID de territorio invalido!\n");
         return NULL;
     }
     return &territorios[id - 1];
 }
 
-Territorio* CriarTerritorios (int totalTerritorios){
-    Territorio* territorios = (Territorio*)calloc(totalTerritorios, sizeof(Territorio));
-    return territorios;
-    
-
+Territorio* CriarTerritorios(int totalTerritorios) {
+    if (totalTerritorios <= 0) {
+        return NULL;
+    }
+    return (Territorio*)calloc((size_t)totalTerritorios, sizeof(Territorio));
 }
