@@ -1,140 +1,165 @@
-#include <stdio.h>  //bibliotecas padrôes 
+#include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
-/*
-Criando uma fila 
-Struct do elemento
-*/
 
-typedef struct{
-    char nome [30];
-    int id;
+#define CAPACIDADE_FILA 5
 
-}Pessoa;
-
-/*
-Limite desta fila
-Inicio, fim e total da Fila. 
-*/
-#define MAX 5
-
+/* Representa uma peca do jogo com seu tipo ('I', 'O', 'T', 'L') e ID unico */
 typedef struct {
-    Pessoa itens[MAX];
-    int inicio;
-    int fim;
-    int total;
-}Fila;
+    char nome;
+    int id;
+} Peca;
 
-/*
-funções usadas 
-Protótipos.
-*/
+/* Estrutura de fila circular com tamanho fixo */
+typedef struct {
+    Peca itens[CAPACIDADE_FILA];
+    int inicio;     /* indice do primeiro elemento (frente da fila) */
+    int fim;        /* indice onde o proximo elemento sera inserido */
+    int quantidade; /* quantidade atual de pecas na fila */
+} FilaPecas;
 
-void iniciarlizarFila(Fila *f);
- int filaCheia(Fila *f);
- int filaVazia(Fila *f);
-void inserir(Fila *f, Pessoa *p);
-void remover(Fila *f, Pessoa *p);
-void mostrarFila(Fila *f);
- void menu();
-    Pessoa gerarPeca(int id);
+/* Gera automaticamente uma nova peca com tipo aleatorio e ID sequencial unico */
+Peca gerarPeca(int *proximoId) {
+    const char tipos[] = {'I', 'O', 'T', 'L'};
+    const int totalTipos = (int)(sizeof(tipos) / sizeof(tipos[0]));
 
-
-/*
-Inicialização e verificação da Fila  , se está cheia ou vazia.
-função , vazia, que não retorna nenhum valor.
-f* é o ponteiro aonde indica a posição da fila.
-*/
-
-void iniciarlizarFila(Fila *f){
-    f-> inicio = 0;
-    f-> fim  =0;
-    f-> total =0;
+    Peca nova;
+    nova.nome = tipos[rand() % totalTipos];
+    nova.id = (*proximoId)++;
+    return nova;
 }
- int filaCheia(Fila *f){
-    return f->total == MAX;
- }
 
- int filaVazia(Fila *f){
-    return f->total == 0;
- }
-
- /*
- Inserindo itens da Fila (Enqueue)
- função de inserir, para inserir um novo item , ele usa um if , se a fiila estiver cheia.
- Imprime a mensagem , dizendo, não é possível inserir.
- lógica Circular.
- */
-void inserir(Fila *f, Pessoa *p){   // pessoa , é uma struct estruturada. 
-    if (f->total == MAX){
-        printf("Fila cheia.Não é possível inserir.\n");
-        return;
-    }
-    f->itens [f->fim]= *p;   // neste caso, Colchetes [] são para consultar um ARRAY, itens. vetor da Fila.
-    f->fim = (f->fim +1) % MAX; // Parênteses () - Chamada de FUNÇÕES.
-    f->total ++;                
+/* Inicializa a fila circular vazia */
+void inicializarFila(FilaPecas *fila) {
+    fila->inicio = 0;
+    fila->fim = 0;
+    fila->quantidade = 0;
 }
-/*Aqui os parênteses () são usados para agrupamento matemático
 
-(f->fim + 1) significa: "calcule primeiro f->fim + 1"
+int filaEstaVazia(const FilaPecas *fila) {
+    return fila->quantidade == 0;
+}
 
-Não é uma chamada de função, é apenas para definir ordem de cálculo*/
+int filaEstaCheia(const FilaPecas *fila) {
+    return fila->quantidade == CAPACIDADE_FILA;
+}
 
-/*
-Removendo itens da Fila
-Remover - Dequeue
-faz o uso do mesmo IF , para verificar. porém neste caso a fila não pode estar vazia. 
-*/
-
-void remover(Fila *f, Pessoa *p){
-    if (filaVazia(f)){
-        printf("Fila vazia. Não é possível remover.\n");
-        return;
+/* Insere uma nova peca no final da fila circular (enqueue) */
+int enfileirarPeca(FilaPecas *fila, Peca peca) {
+    if (filaEstaCheia(fila)) {
+        return 0;
     }
 
-    *p = f->itens[f->inicio];
-    f->inicio = (f->inicio +1) % MAX;
-    f->total --;
+    fila->itens[fila->fim] = peca;
+    fila->fim = (fila->fim + 1) % CAPACIDADE_FILA;
+    fila->quantidade++;
+    return 1;
 }
 
-/*
-Mostrar a Fila 
-idx = abreviação de "index" (índice em inglês)
-É um contador temporário que percorre as posições do array
-Não modifica os campos originais da fila (inicio e fim)
-Na fila circular, os elementos não estão necessariamente nas 
-posições 0, 1, 2... consecutivas. Podem estar espalhados.
-*/
+/* Remove a peca da frente da fila circular (dequeue) */
+int desenfileirarPeca(FilaPecas *fila, Peca *pecaRemovida) {
+    if (filaEstaVazia(fila)) {
+        return 0;
+    }
 
-void mostrarFila(Fila *f) {
-    printf("Fila: ");
-    for (int i = 0, idx = f->inicio;
-         i < f->total;
-         i++, idx = (idx + 1) % MAX)
-    {
-        printf("[%s, %d] ",
-               f->itens[idx].nome,
-               f->itens[idx].id);
+    *pecaRemovida = fila->itens[fila->inicio];
+    fila->inicio = (fila->inicio + 1) % CAPACIDADE_FILA;
+    fila->quantidade--;
+    return 1;
+}
+
+/* Exibe o estado atual da fila mostrando tipo (nome) e id de cada peca */
+void exibirFila(const FilaPecas *fila) {
+    printf("\nFila de pecas: ");
+
+    if (filaEstaVazia(fila)) {
+        printf("[Vazia]\n");
+        return;
+    }
+
+    for (int i = 0; i < fila->quantidade; i++) {
+        int indiceReal = (fila->inicio + i) % CAPACIDADE_FILA;
+        printf("[%c %d] ", fila->itens[indiceReal].nome, fila->itens[indiceReal].id);
     }
     printf("\n");
 }
- void menu() {
-    printf("\n=== OPÇÕES ===\n");
-    printf("1 - Jogar peça (dequeue)\n");
-    printf("2 - Inserir nova peça (enqueue)\n");
-    printf("0 - Sair\n");
-}
- Pessoa gerarPeca(int id) {
-    Pessoa novaPeca;
-    char tipos[] = {'I', 'O', 'T', 'L'};
 
- }
-/*
-Função MAIN
-*/
-int main(){
-    
-     Fila fila;    
+/* Limpa caracteres pendentes no buffer do teclado apos scanf */
+static void limparBuffer(void) {
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+        /* descarta entrada restante */
+    }
+}
+
+/* Preenche a fila inicialmente com CAPACIDADE_FILA pecas */
+void preencherFilaInicial(FilaPecas *fila, int *proximoId) {
+    while (!filaEstaCheia(fila)) {
+        Peca peca = gerarPeca(proximoId);
+        enfileirarPeca(fila, peca);
+    }
+}
+
+int main(void) {
+    FilaPecas fila;
+    int proximoId = 0;
+    int opcao = -1;
+
+    srand((unsigned int)time(NULL));
+
+    inicializarFila(&fila);
+    preencherFilaInicial(&fila, &proximoId);
+
+    printf("=== TETRIS STACK - NIVEL NOVATO ===\n");
+    exibirFila(&fila);
+
+    do {
+        printf("\nOpcoes de acao:\n");
+        printf("1 - Jogar peca (dequeue)\n");
+        printf("2 - Inserir nova peca (enqueue)\n");
+        printf("0 - Sair\n");
+        printf("Escolha uma opcao: ");
+
+        if (scanf("%d", &opcao) != 1) {
+            printf("Entrada invalida! Digite um numero inteiro.\n");
+            limparBuffer();
+            opcao = -1;
+            continue;
+        }
+        limparBuffer();
+
+        switch (opcao) {
+            case 1: {
+                Peca jogada;
+                if (desenfileirarPeca(&fila, &jogada)) {
+                    printf("\nPeca jogada: [%c %d]\n", jogada.nome, jogada.id);
+                } else {
+                    printf("\nA fila esta vazia! Nao ha peca para jogar.\n");
+                }
+                exibirFila(&fila);
+                break;
+            }
+            case 2: {
+                if (filaEstaCheia(&fila)) {
+                    printf("\nA fila esta cheia (capacidade maxima: %d)! Jogue uma peca antes de inserir outra.\n",
+                           CAPACIDADE_FILA);
+                } else {
+                    Peca novaPeca = gerarPeca(&proximoId);
+                    enfileirarPeca(&fila, novaPeca);
+                    printf("\nNova peca inserida no final da fila: [%c %d]\n", novaPeca.nome, novaPeca.id);
+                }
+                exibirFila(&fila);
+                break;
+            }
+            case 0:
+                printf("\nEncerrando o programa...\n");
+                break;
+            default:
+                printf("\nOpcao invalida! Escolha 1, 2 ou 0.\n");
+                exibirFila(&fila);
+                break;
+        }
+    } while (opcao != 0);
 
     return 0;
 }
