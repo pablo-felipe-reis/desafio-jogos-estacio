@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 
 // Definição da estrutura Sala
 typedef struct Sala {
@@ -9,23 +10,29 @@ typedef struct Sala {
     struct Sala *direita;
 } Sala;
 
+static void limparRestanteLinha(void) {
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+        /* descarta caracteres extras da linha */
+    }
+}
+
 /**
  * criarSala - Cria dinamicamente uma nova sala com nome
  * @param nome: Nome da sala a ser criada
  * @return: Ponteiro para a sala criada
  */
-
 Sala* criarSala(const char* nome) {
     Sala* novaSala = (Sala*)malloc(sizeof(Sala));
     if (novaSala == NULL) {
-        printf("Erro: Memória insuficiente!\n");
+        printf("Erro: Memoria insuficiente!\n");
         exit(1);
     }
-    
-    strcpy(novaSala->nome, nome);
+
+    snprintf(novaSala->nome, sizeof(novaSala->nome), "%s", nome);
     novaSala->esquerda = NULL;
     novaSala->direita = NULL;
-    
+
     return novaSala;
 }
 
@@ -35,55 +42,63 @@ Sala* criarSala(const char* nome) {
  */
 void explorarSalas(Sala* atual) {
     char escolha;
-    
-    printf("\n=== EXPLORAÇÃO DA MANSÃO ===\n");
-    
+
+    printf("\n=== EXPLORACAO DA MANSAO ===\n");
+
     while (atual != NULL) {
-        printf("\nVocê está na: %s\n", atual->nome);
-        
+        printf("\nVoce esta na: %s\n", atual->nome);
+
         // Verifica se é uma sala final (nó folha)
         if (atual->esquerda == NULL && atual->direita == NULL) {
-    printf("\n>>> Você chegou a um cômodo final! Exploração concluída.\n");
-    return;  // ← Retorna para main, permitindo nova exploração
-}
+            printf("\n>>> Voce chegou a um comodo final! Exploracao concluida.\n");
+            return;
+        }
+
         // Mostra opções disponíveis
-        printf("\nOpções disponíveis:\n");
+        printf("\nOpcoes disponiveis:\n");
         if (atual->esquerda != NULL) {
             printf("(e) - Ir para a esquerda: %s\n", atual->esquerda->nome);
         }
         if (atual->direita != NULL) {
             printf("(d) - Ir para a direita: %s\n", atual->direita->nome);
         }
-        printf("(s) - Sair da exploração\n");
-        
+        printf("(s) - Sair da exploracao\n");
+
         // Solicita escolha do usuário
         printf("\nPara onde deseja ir? ");
-        scanf(" %c", &escolha);
-        
+        if (scanf(" %c", &escolha) != 1) {
+            limparRestanteLinha();
+            printf("Entrada invalida! Use 'e', 'd' ou 's'.\n");
+            continue;
+        }
+        limparRestanteLinha();
+
+        escolha = (char)tolower((unsigned char)escolha);
+
         // Processa a escolha do usuário
         switch (escolha) {
             case 'e':
                 if (atual->esquerda != NULL) {
                     atual = atual->esquerda;
                 } else {
-                    printf("Não há caminho para a esquerda!\n");
+                    printf("Nao ha caminho para a esquerda!\n");
                 }
                 break;
-                
+
             case 'd':
                 if (atual->direita != NULL) {
                     atual = atual->direita;
                 } else {
-                    printf("Não há caminho para a direita!\n");
+                    printf("Nao ha caminho para a direita!\n");
                 }
                 break;
-                
+
             case 's':
-                printf("Saindo da exploração...\n");
+                printf("Saindo da exploracao...\n");
                 return;
-                
+
             default:
-                printf("Opção inválida! Use 'e', 'd' ou 's'.\n");
+                printf("Opcao invalida! Use 'e', 'd' ou 's'.\n");
                 break;
         }
     }
@@ -95,7 +110,7 @@ void explorarSalas(Sala* atual) {
  */
 void liberarArvore(Sala* raiz) {
     if (raiz == NULL) return;
-    
+
     liberarArvore(raiz->esquerda);
     liberarArvore(raiz->direita);
     free(raiz);
@@ -105,7 +120,7 @@ void liberarArvore(Sala* raiz) {
  * main - Monta o mapa inicial e dá início à exploração
  * @return: Código de saída do programa
  */
-int main() {
+int main(void) {
     // Criação do mapa da mansão
     Sala* hallEntrada = criarSala("Hall de Entrada");
     Sala* salaEstar = criarSala("Sala de Estar");
@@ -114,29 +129,28 @@ int main() {
     Sala* jardim = criarSala("Jardim");
     Sala* quarto = criarSala("Quarto Principal");
     Sala* banheiro = criarSala("Banheiro");
-    
+
     // Montagem da estrutura da árvore
     hallEntrada->esquerda = salaEstar;
     hallEntrada->direita = cozinha;
-    
+
     salaEstar->esquerda = biblioteca;
     salaEstar->direita = jardim;
-    
+
     cozinha->esquerda = quarto;
     cozinha->direita = banheiro;
-    
+
     // Biblioteca, Jardim, Quarto e Banheiro são folhas (NULL em ambos os lados)
-    
-    printf("Bem-vindo à Exploração da Mansão!\n");
+    printf("Bem-vindo a Exploracao da Mansao!\n");
     printf("==================================\n");
-    
+
     // Inicia a exploração a partir do Hall de Entrada
     explorarSalas(hallEntrada);
-    
-    printf("\nObrigado por explorar a mansão!\n");
-    
+
+    printf("\nObrigado por explorar a mansao!\n");
+
     // Libera a memória alocada
     liberarArvore(hallEntrada);
-    
+
     return 0;
 }
