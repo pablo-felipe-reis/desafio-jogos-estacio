@@ -1,196 +1,185 @@
-#include <stdio.h>     //bibliotecas padrôes 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
-// structs 
+#define MAX_ITENS 10
 
+// Struct do Item da Mochila
 typedef struct {
     char nome[30];
     char tipo[20];
     int quantidade;
-}item;
+} Item;
 
-typedef struct  No{
-    item dados;
+// Struct para Lista Encadeada (caso queira expandir depois)
+typedef struct No {
+    Item dados;
     struct No* proximo;
-}No;
-    
-/*
-Prótotipos das Funções 
-*/
+} No;
 
-int buscaSequencial(int vetor[], int tamanho, int valor);
-int buscaBinaria(int vetor[], int tamanho, int valor);
-int buscaSequencialIterativa(int vetor[], int tamanho, int valor);
-int buscaSequencialRecursivaAux(int vetor[], int indice, int tamanho, int valor);
-int buscaSequencialRecursiva(int vetor[], int tamanho, int valor);
-int buscaBinariaIterativa(int vetor[], int tamanho, int valor);
-int buscaBinariaRecursivaAux(int vetor[], int inicio, int fim, int valor);
-int buscaBinariaRecursiva(int vetor[], int tamanho, int valor);
+/* Protótipos das Funções */
+void ordenarItensPorNome(Item mochila[], int tamanho);
+int buscaSequencialIterativa(Item mochila[], int tamanho, const char* nomeBuscado);
+int buscaSequencialRecursivaAux(Item mochila[], int indice, int tamanho, const char* nomeBuscado);
+int buscaSequencialRecursiva(Item mochila[], int tamanho, const char* nomeBuscado);
+int buscaBinariaIterativa(Item mochila[], int tamanho, const char* nomeBuscado);
+int buscaBinariaRecursivaAux(Item mochila[], int inicio, int fim, const char* nomeBuscado);
+int buscaBinariaRecursiva(Item mochila[], int tamanho, const char* nomeBuscado);
+void exibirItem(Item it, int posicao);
 
-
-/*
-
-função de busca sequencial 
-
-a sua função proccura por um valor em um vetor de um dado tamanho 
-funciona para vetores ordenados ou não ordenados.
-
-Retorno : 
-
-o Índice (posição) do valor , se encontrado.
--1 se o valor não estiver no vetor.*/
-
-int buscaSequencial(int vetor[], int tamanho, int valor) {
-    // Percorre o vetor do início ao fim
-    for (int i = 0; i < tamanho; i++) {
-        // Verifica se o elemento atual é o valor procurado
-        if (vetor[i] == valor) {
-            return i;  // Valor encontrado! Retorna a posição.
+// Ordenação (Bubble Sort) necessária antes de executar a Busca Binária
+void ordenarItensPorNome(Item mochila[], int tamanho) {
+    for (int i = 0; i < tamanho - 1; i++) {
+        for (int j = 0; j < tamanho - i - 1; j++) {
+            if (strcmp(mochila[j].nome, mochila[j + 1].nome) > 0) {
+                Item temp = mochila[j];
+                mochila[j] = mochila[j + 1];
+                mochila[j + 1] = temp;
+            }
         }
     }
-
-    // Se chegou aqui, o valor não foi encontrado no vetor
-    return -1;  // "Cheguei ao fim da fila e não encontrei."
 }
-/*
-A função de busca binária: Procurar por um valor em um vetor Ordenado  de um tamanho específico.
-Pré requisitos o vetor, Deve estar em ordem crescente para o algoritmo funcionar.
 
-Retorno : o Índice do valor , se econtrado. -1 se o valor estiver no valor. .
-*/
-
-int buscaBinaria(int vetor[], int tamanho, int valor) {
-    int inicio = 0;
-    int fim = tamanho - 1;
-    
-    // O loop continua enquanto a fatia busca for válida (inicio não ultrapassou fim).
-    while (inicio <= fim) {
-        // Calcula o índice do meio da fatia atual.
-        int meio = inicio + (fim - inicio) / 2;    // Evita overflow (forma segura)
-
-        // 1. Verificação principal: o valor está no meio?
-        if (vetor[meio] == valor) {
-            return meio;   // Sucesso! Retorna a posição.
-        }
-
-        /*
-        2. Se o valor do meio for menor que o valor buscado,
-        significa que o alvo só pode estar na metade direita.
-        */
-        else if (vetor[meio] < valor) {
-            inicio = meio + 1; // Ignorar a metade esquerda.
-        }
-        // 3. Caso contrário, o alvo só pode estar na metade esquerda.
-        else {
-            fim = meio - 1;     // Ignorar a metade direita.
+// 1. Busca Sequencial Iterativa
+int buscaSequencialIterativa(Item mochila[], int tamanho, const char* nomeBuscado) {
+    for (int i = 0; i < tamanho; i++) {
+        if (strcmp(mochila[i].nome, nomeBuscado) == 0) {
+            return i;
         }
     }
-    // Se o loop terminar, o valor não foi encontrado.
     return -1;
 }
 
-//1. Busca Sequencial Iterativa
-
-int buscaSequencialIterativa(int vetor[], int tamanho, int valor) {
-    // Percorre o vetor do início ao fim
-    for (int i = 0; i < tamanho; i++) {
-        // Verifica se o elemento atual é o valor procurado
-        if (vetor[i] == valor) {
-            return i;  // Valor encontrado! Retorna a posição.
-        }
-    }
-    // Se chegou aqui, o valor não foi encontrado no vetor
-    return -1;
-}
-
-//2. Busca Sequencial Recursiva
-
-// Função auxiliar recursiva
-int buscaSequencialRecursivaAux(int vetor[], int indice, int tamanho, int valor) {
-    // Caso base: índice ultrapassou o tamanho do vetor
+// 2. Busca Sequencial Recursiva
+int buscaSequencialRecursivaAux(Item mochila[], int indice, int tamanho, const char* nomeBuscado) {
     if (indice >= tamanho) {
-        return -1;  // Valor não encontrado
+        return -1;
     }
-    
-    // Caso base: encontrou o valor na posição atual
-    if (vetor[indice] == valor) {
-        return indice;  // Retorna a posição atual
+    if (strcmp(mochila[indice].nome, nomeBuscado) == 0) {
+        return indice;
     }
-    
-    // Chamada recursiva: busca a partir do próximo índice
-    return buscaSequencialRecursivaAux(vetor, indice + 1, tamanho, valor);
+    return buscaSequencialRecursivaAux(mochila, indice + 1, tamanho, nomeBuscado);
 }
 
-// Função principal recursiva
-int buscaSequencialRecursiva(int vetor[], int tamanho, int valor) {
-    return buscaSequencialRecursivaAux(vetor, 0, tamanho, valor);
+int buscaSequencialRecursiva(Item mochila[], int tamanho, const char* nomeBuscado) {
+    return buscaSequencialRecursivaAux(mochila, 0, tamanho, nomeBuscado);
 }
 
-//3. Busca Binária Iterativa
-
-int buscaBinariaIterativa(int vetor[], int tamanho, int valor) {
+// 3. Busca Binária Iterativa (Exige vetor ordenado)
+int buscaBinariaIterativa(Item mochila[], int tamanho, const char* nomeBuscado) {
     int inicio = 0;
     int fim = tamanho - 1;
-    
-    // O loop continua enquanto a fatia busca for válida
-    while (inicio <= fim) {
-        // Calcula o índice do meio (forma segura contra overflow)
-        int meio = inicio + (fim - inicio) / 2;
 
-        // Verificação principal: o valor está no meio?
-        if (vetor[meio] == valor) {
-            return meio;   // Sucesso! Retorna a posição.
-        }
-        // Se o valor do meio for menor que o valor buscado
-        else if (vetor[meio] < valor) {
-            inicio = meio + 1; // Buscar na metade direita
-        }
-        // Se o valor do meio for maior que o valor buscado
-        else {
-            fim = meio - 1;    // Buscar na metade esquerda
+    while (inicio <= fim) {
+        int meio = inicio + (fim - inicio) / 2;
+        int comparacao = strcmp(mochila[meio].nome, nomeBuscado);
+
+        if (comparacao == 0) {
+            return meio;
+        } else if (comparacao < 0) {
+            inicio = meio + 1;
+        } else {
+            fim = meio - 1;
         }
     }
-    // Se o loop terminar, o valor não foi encontrado
     return -1;
 }
 
-//4. Busca Binária Recursiva
-
-// Função auxiliar recursiva
-int buscaBinariaRecursivaAux(int vetor[], int inicio, int fim, int valor) {
-    // Caso base: subvetor inválido
+// 4. Busca Binária Recursiva (Exige vetor ordenado)
+int buscaBinariaRecursivaAux(Item mochila[], int inicio, int fim, const char* nomeBuscado) {
     if (inicio > fim) {
-        return -1;  // Valor não encontrado
+        return -1;
     }
-    
-    // Calcula o ponto médio
+
     int meio = inicio + (fim - inicio) / 2;
-    
-    // Caso base: encontrou o valor
-    if (vetor[meio] == valor) {
+    int comparacao = strcmp(mochila[meio].nome, nomeBuscado);
+
+    if (comparacao == 0) {
         return meio;
-    }
-    // Buscar na metade direita
-    else if (vetor[meio] < valor) {
-        return buscaBinariaRecursivaAux(vetor, meio + 1, fim, valor);
-    }
-    // Buscar na metade esquerda
-    else {
-        return buscaBinariaRecursivaAux(vetor, inicio, meio - 1, valor);
+    } else if (comparacao < 0) {
+        return buscaBinariaRecursivaAux(mochila, meio + 1, fim, nomeBuscado);
+    } else {
+        return buscaBinariaRecursivaAux(mochila, inicio, meio - 1, nomeBuscado);
     }
 }
 
-// Função principal recursiva
-int buscaBinariaRecursiva(int vetor[], int tamanho, int valor) {
-    return buscaBinariaRecursivaAux(vetor, 0, tamanho - 1, valor);
+int buscaBinariaRecursiva(Item mochila[], int tamanho, const char* nomeBuscado) {
+    return buscaBinariaRecursivaAux(mochila, 0, tamanho - 1, nomeBuscado);
 }
 
-//
-#include <stdio.h>
+void exibirItem(Item it, int posicao) {
+    if (posicao != -1) {
+        printf("\n[ENCONTRADO na posicao %d] Nome: %s | Tipo: %s | Qtd: %d\n",
+               posicao, it.nome, it.tipo, it.quantidade);
+    } else {
+        printf("\n[NAO ENCONTRADO] O item nao esta na mochila.\n");
+    }
+}
 
 int main() {
-    
+    Item mochila[MAX_ITENS] = {
+        {"Corda", "Ferramenta", 1},
+        {"Lanterna", "Equipamento", 1},
+        {"Agua", "Suprimento", 3},
+        {"Faca", "Arma", 1},
+        {"Bandagem", "Medico", 5}
+    };
+    int totalItens = 5;
+    int opcao;
+    char termoBusca[30];
+
+    do {
+        printf("\n=== MOCHILA DA ILHA (NIVEL AVENTUREIRO) ===\n");
+        printf("1. Listar itens da mochila\n");
+        printf("2. Busca Sequencial Iterativa\n");
+        printf("3. Busca Sequencial Recursiva\n");
+        printf("4. Busca Binaria Iterativa (Ordena automaticamente)\n");
+        printf("5. Busca Binaria Recursiva (Ordena automaticamente)\n");
+        printf("0. Sair\n");
+        printf("Escolha uma opcao: ");
+        scanf("%d", &opcao);
+        getchar(); // Limpa o '\n' do buffer
+
+        switch (opcao) {
+            case 1:
+                printf("\n--- Itens na Mochila ---\n");
+                for (int i = 0; i < totalItens; i++) {
+                    printf("%d. %s (%s) - Qtd: %d\n", i, mochila[i].nome, mochila[i].tipo, mochila[i].quantidade);
+                }
+                break;
+
+            case 2:
+            case 3:
+            case 4:
+            case 5:
+                printf("Digite o nome do item para buscar: ");
+                fgets(termoBusca, sizeof(termoBusca), stdin);
+                termoBusca[strcspn(termoBusca, "\n")] = '\0'; // Remove quebra de linha
+
+                int pos = -1;
+                if (opcao == 2) {
+                    pos = buscaSequencialIterativa(mochila, totalItens, termoBusca);
+                } else if (opcao == 3) {
+                    pos = buscaSequencialRecursiva(mochila, totalItens, termoBusca);
+                } else if (opcao == 4) {
+                    ordenarItensPorNome(mochila, totalItens);
+                    pos = buscaBinariaIterativa(mochila, totalItens, termoBusca);
+                } else if (opcao == 5) {
+                    ordenarItensPorNome(mochila, totalItens);
+                    pos = buscaBinariaRecursiva(mochila, totalItens, termoBusca);
+                }
+
+                exibirItem(pos != -1 ? mochila[pos] : (Item){"", "", 0}, pos);
+                break;
+
+            case 0:
+                printf("Saindo...\n");
+                break;
+
+            default:
+                printf("Opcao invalida!\n");
+        }
+    } while (opcao != 0);
+
     return 0;
 }
