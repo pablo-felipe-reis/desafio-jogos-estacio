@@ -1,199 +1,198 @@
-#include <stdio.h>  //bibliotecas padrões 
+#include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 
-#define MAX_FILA 5
-#define MAX_PILHA 5
+#define TAMANHO_FILA 5
+#define CAPACIDADE_PILHA 3
 
-/*
-Criando uma fila, Pilha e Peças.
-Struct do elemento
-*/
-
-typedef struct{
-    char nome; // Tipos de peças 'I', 'O', 'T', 'L'
-    int id; 
+/* Representa uma peca do jogo com tipo ('I', 'O', 'T', 'L') e identificador unico */
+typedef struct {
+    char nome;
+    int id;
 } Peca;
 
+/* Fila circular com tamanho fixo de elementos */
 typedef struct {
-   Peca *itens;
+    Peca itens[TAMANHO_FILA];
     int inicio;
     int fim;
-    int total;
-} Fila;
+    int quantidade;
+} FilaCircular;
 
+/* Pilha linear LIFO para pecas reservadas */
 typedef struct {
-    Peca *itens;
+    Peca itens[CAPACIDADE_PILHA];
     int topo;
-    int capacidade;
-} Pilha;
+} PilhaReserva;
 
-//Protótipos das Funções. 
+/* Gera automaticamente uma nova peca com tipo aleatorio e ID sequencial unico */
+Peca gerarPeca(int *proximoId) {
+    const char tiposDisponiveis[] = {'I', 'O', 'T', 'L'};
+    const int totalTipos = (int)(sizeof(tiposDisponiveis) / sizeof(tiposDisponiveis[0]));
 
-//Pilha de peças 
-void inicializarPilha(Pilha *p); 
-int pilhaCheia(Pilha *p); 
-int pilhaVazia(Pilha *p); 
-void push(Pilha *p, Peca nova); 
-Peca pop(Pilha *p); 
-void peek(Pilha *p, Peca *visualizada); 
-void mostrarPilha(Pilha *p);
-void menu();
-void liberarPilha(Pilha *p);
-
-//Fila de peças 
-
-void inicializarFila(Fila *f); 
-int filaCheia(Fila *f);
-int filaVazia(Fila *f);
-void inserir(Fila *f, Peca p); 
-Peca remover(Fila *f); 
-void mostrarFila(Fila *f);
-void liberarFila(Fila *f);
-
-//Inicializando a verificação da Pilha, se está cheia ou vazia.
-
-void inicializarPilha(Pilha *p){  
-    p->topo = -1;
-    p->capacidade = MAX_PILHA;
-    p->itens = (Peca*)malloc(MAX_PILHA * sizeof(Peca)); 
+    Peca novaPeca;
+    novaPeca.nome = tiposDisponiveis[rand() % totalTipos];
+    novaPeca.id = (*proximoId)++;
+    return novaPeca;
 }
 
-int pilhaCheia(Pilha *p){ 
-    return p->topo == MAX_PILHA - 1; 
+/* Inicializa a fila circular vazia */
+void inicializarFila(FilaCircular *fila) {
+    fila->inicio = 0;
+    fila->fim = 0;
+    fila->quantidade = 0;
 }
 
-int pilhaVazia(Pilha *p){ 
-    return p->topo == -1; 
+/* Inicializa a pilha de reserva vazia */
+void inicializarPilha(PilhaReserva *pilha) {
+    pilha->topo = -1;
 }
 
-/*
-Criando uma Pilha
-Inserir (push)
-Remover (pop)
-Consultar (peek)
-Exibir 
-*/
-void push(Pilha *p, Peca nova){  
-    if (pilhaCheia(p)) { 
-        printf("Pilha cheia. Não é possível inserir.\n");
-        return;
+int filaEstaVazia(const FilaCircular *fila) {
+    return fila->quantidade == 0;
+}
+
+int filaEstaCheia(const FilaCircular *fila) {
+    return fila->quantidade == TAMANHO_FILA;
+}
+
+int pilhaEstaVazia(const PilhaReserva *pilha) {
+    return pilha->topo < 0;
+}
+
+int pilhaEstaCheia(const PilhaReserva *pilha) {
+    return pilha->topo >= CAPACIDADE_PILHA - 1;
+}
+
+/* Insere uma peca no final da fila circular */
+int enfileirar(FilaCircular *fila, Peca peca) {
+    if (filaEstaCheia(fila)) {
+        return 0;
     }
-
-    p->topo++;
-    p->itens[p->topo] = nova;
+    fila->itens[fila->fim] = peca;
+    fila->fim = (fila->fim + 1) % TAMANHO_FILA;
+    fila->quantidade++;
+    return 1;
 }
 
-Peca pop(Pilha *p) {  
-    if (pilhaVazia(p)) { 
-        printf("Pilha vazia. Não é possível remover.\n");
-        Peca vazia = {' ', -1};
-        return vazia;
+/* Remove e retorna a peca da frente da fila circular */
+int desenfileirar(FilaCircular *fila, Peca *pecaRemovida) {
+    if (filaEstaVazia(fila)) {
+        return 0;
     }
-    Peca removida = p->itens[p->topo];
-    p->topo--;
-    return removida;
+    *pecaRemovida = fila->itens[fila->inicio];
+    fila->inicio = (fila->inicio + 1) % TAMANHO_FILA;
+    fila->quantidade--;
+    return 1;
 }
 
-void peek(Pilha *p, Peca *visualizada){ 
-    if (pilhaVazia(p)){ 
-        printf("Pilha vazia. Nada para espiar.\n");
-        return;
+/* Empilha uma peca no topo da pilha de reserva */
+int empilhar(PilhaReserva *pilha, Peca peca) {
+    if (pilhaEstaCheia(pilha)) {
+        return 0;
     }
-    *visualizada = p->itens[p->topo];
+    pilha->topo++;
+    pilha->itens[pilha->topo] = peca;
+    return 1;
 }
 
-void mostrarPilha(Pilha *p) {
-    printf("Pilha (topo -> base):\n");
-    for (int i = p->topo; i >= 0; i--) {
-        printf("%c, %d\n", 
-               p->itens[i].nome, p->itens[i].id);
+/* Desempilha e retorna a peca do topo da pilha de reserva */
+int desempilhar(PilhaReserva *pilha, Peca *pecaRemovida) {
+    if (pilhaEstaVazia(pilha)) {
+        return 0;
     }
-    printf("\n");
-}
-void liberarPilha(Pilha *p) {
-    free(p->itens);  
-    p->itens = NULL; 
-    p->topo = -1;    
+    *pecaRemovida = pilha->itens[pilha->topo];
+    pilha->topo--;
+    return 1;
 }
 
-//funções da Fila de Peças 
-
-void inicializarFila(Fila *f){ 
-    f->inicio = 0;
-    f->fim = 0;
-    f->total = 0;
-    f->itens = (Peca*)malloc(MAX_FILA * sizeof(Peca)); 
-}
-
-int filaCheia(Fila *f){
-    return f->total == MAX_FILA;
- }
-
-int filaVazia(Fila *f){
-    return f->total == 0;
-}
-
-void inserir(Fila *f, Peca p){  
-    if (filaCheia(f)){
-        printf("Fila cheia.Não é possível inserir.\n");
-        return;
+/* Preenche a fila inicialmente com TAMANHO_FILA pecas */
+void preencherFilaInicial(FilaCircular *fila, int *proximoId) {
+    while (!filaEstaCheia(fila)) {
+        Peca peca = gerarPeca(proximoId);
+        enfileirar(fila, peca);
     }
-    f->itens[f->fim] = p;   
-    f->fim = (f->fim + 1) % MAX_FILA; 
-    f->total++;                
 }
 
-Peca remover(Fila *f){ 
-    if (filaVazia(f)){
-        printf("Fila vazia. Não é possível remover.\n");
-        Peca vazia = {' ', -1};
-        return vazia;
+/* Garante que a fila permaneca cheia apos uma remocao ou reserva */
+void reporFila(FilaCircular *fila, int *proximoId) {
+    if (!filaEstaCheia(fila)) {
+        Peca novaPeca = gerarPeca(proximoId);
+        enfileirar(fila, novaPeca);
     }
-    Peca removida = f->itens[f->inicio];
-    f->inicio = (f->inicio + 1) % MAX_FILA;
-    f->total--;
-    return removida;
 }
 
-void mostrarFila(Fila *f) {
-    printf("Fila: ");
-    for (int i = 0, idx = f->inicio;
-         i < f->total;
-         i++, idx = (idx + 1) % MAX_FILA)
-    {
-        printf("[%c, %d] ",
-               f->itens[idx].nome, 
-               f->itens[idx].id);
+/* Exibe o estado atual da fila circular e da pilha de reserva (Topo -> Base) */
+void exibirEstado(const FilaCircular *fila, const PilhaReserva *pilha) {
+    printf("\n======================================================\n");
+    printf("Estado atual:\n");
+
+    printf("Fila de pecas\t\t");
+    if (filaEstaVazia(fila)) {
+        printf("[Vazia]");
+    } else {
+        for (int i = 0; i < fila->quantidade; i++) {
+            int indice = (fila->inicio + i) % TAMANHO_FILA;
+            printf("[%c %d] ", fila->itens[indice].nome, fila->itens[indice].id);
+        }
     }
     printf("\n");
+
+    printf("Pilha de reserva\t(Topo -> Base): ");
+    if (pilhaEstaVazia(pilha)) {
+        printf("[Vazia]");
+    } else {
+        for (int i = pilha->topo; i >= 0; i--) {
+            printf("[%c %d] ", pilha->itens[i].nome, pilha->itens[i].id);
+        }
+    }
+    printf("\n======================================================\n");
 }
 
-void liberarFila(Fila *f) {
-    free(f->itens);  
-    f->itens = NULL; 
-    f->total = 0;   
-    f->inicio = 0;
-    f->fim = 0;
+void exibirMenu(void) {
+    printf("\nOpcoes de Acao:\n");
+    printf("Codigo\tAcao\n");
+    printf("1\tJogar peca\n");
+    printf("2\tReservar peca\n");
+    printf("3\tUsar peca reservada\n");
+    printf("0\tSair\n");
+    printf("Escolha uma opcao: ");
 }
 
-void menu() {
-    printf("\n=== OPÇÕES ===\n");
-    printf("1 - Jogar Peça\n");
-    printf("2 - Reservar Peça\n");
-    printf("3 - Usar Peça Reservada \n");
-    printf("0 - Sair \n");
+static void limparBuffer(void) {
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+        /* descarta entrada restante */
+    }
 }
 
+int main(void) {
+    FilaCircular fila;
+    PilhaReserva pilha;
+    int proximoId = 0;
+    int opcao = -1;
 
-int main(){
+    srand((unsigned int)time(NULL));
 
-    Fila fila;         
-    Pilha pilha;        
+    inicializarFila(&fila);
+    inicializarPilha(&pilha);
+    preencherFilaInicial(&fila, &proximoId);
 
+    do {
+        exibirEstado(&fila, &pilha);
+        exibirMenu();
 
-    liberarFila(&fila);
-    liberarPilha(&pilha);
+        if (scanf("%d", &opcao) != 1) {
+            printf("\nEntrada invalida! Digite um numero valido.\n");
+            limparBuffer();
+            opcao = -1;
+            continue;
+        }
+        limparBuffer();
 
-    return 0;
-}
+        switch (opcao) {
+            case 1: {
+                Peca jogada;
+                if (desenfileirar(&fila, &jogada)) {
+                    printf("\nPeca jogada: [%c %d] (removida do jogo).\n", jogada.nome, jogada.id);
+                    reporFila(&fila, &proximoId);
