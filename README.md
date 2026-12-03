@@ -45,3 +45,25 @@ Explora o controle de fluxo de peças de um jogo estilo Tetris usando duas estru
   - **Pilha de reserva (LIFO — *Last-In, First-Out*):** permite guardar temporariamente peças até um limite definido (ex.: 3 peças), respeitando a regra de que a última peça reservada é a primeira a sair.
   - Geração de peças com tipo e identificador único (`id`), além de validação de fila/pilha cheia ou vazia.
 - **Arquivos:** `desafio_TetrisStack_novato.*`, `desafio_TetrisStack_aventureiro.*` e `desafio_TetrisStark_mestre.*`.
+
+
+
+
+## Desafio Tetris Stack — Nível Novato (Guia Didático)
+
+Neste nível do desafio, o foco é entender como funciona uma **fila circular** aplicada à sequência de peças de um jogo estilo Tetris, sem usar ainda a pilha de peças reservadas.
+
+### O que você aprende neste desafio
+- **Fila circular (FIFO — *First-In, First-Out*):** a primeira peça a entrar na fila é a primeira a sair quando jogada. Usar `(indice + 1) % CAPACIDADE_FILA` faz os índices `inicio` e `fim` darem a volta no vetor sem desperdiçar espaço nem exigir o deslocamento manual de todos os elementos a cada remoção.
+- **Structs e arrays:** cada peça é agrupada em uma `struct` (`nome` do tipo `char` com `'I'`, `'O'`, `'T'` ou `'L'`, e `id` inteiro único que registra a ordem de criação).
+- **Geração automática de dados:** a função `gerarPeca()` cria as peças automaticamente (inclusive no preenchimento inicial de 5 elementos), sem exigir digitação manual do jogador para cada peça.
+- **Controle de fluxo e validação:** o programa impede inserir além da capacidade máxima da fila (`enqueue` quando cheia) e avisa quando não há peças para remover (`dequeue` quando vazia).
+
+### Arquivos deste nível
+- **Especificação:** `desafio_TetrisStack_novato.txt`
+- **Código-fonte:** `desafio_TetrisStack_novato.c`
+
+### Como compilar e executar
+```bash
+gcc -Wall -Wextra -std=c11 desafio_TetrisStack_novato.c -o desafio_TetrisStack_novato
+./desafio_TetrisStack_novato
